@@ -1,0 +1,321 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A11CE0010000000000000101 /* ResizeImageApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000201 /* ResizeImageApp.swift */; };
+		A11CE0010000000000000102 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000202 /* ContentView.swift */; };
+		A11CE0010000000000000103 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000203 /* Theme.swift */; };
+		A11CE0010000000000000104 /* ImageEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000204 /* ImageEngine.swift */; };
+		A11CE0010000000000000105 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000205 /* AppModel.swift */; };
+		A11CE0010000000000000106 /* ToolbarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000206 /* ToolbarView.swift */; };
+		A11CE0010000000000000107 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000207 /* EmptyStateView.swift */; };
+		A11CE0010000000000000108 /* CanvasWorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000208 /* CanvasWorkspaceView.swift */; };
+		A11CE0010000000000000109 /* CropInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000209 /* CropInspectorView.swift */; };
+		A11CE0010000000000000110 /* ResizeInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000210 /* ResizeInspectorView.swift */; };
+		A11CE0010000000000000111 /* ExportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000211 /* ExportViews.swift */; };
+		A11CE0010000000000000112 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000212 /* Assets.xcassets */; };
+		A11CE0010000000000000113 /* ResizeImageCore in Frameworks */ = {isa = PBXBuildFile; productRef = A11CE0010000000000000302 /* ResizeImageCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A11CE0010000000000000002 /* ResizeImage.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ResizeImage.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A11CE0010000000000000201 /* ResizeImageApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResizeImageApp.swift; sourceTree = "<group>"; };
+		A11CE0010000000000000202 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A11CE0010000000000000203 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A11CE0010000000000000204 /* ImageEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageEngine.swift; sourceTree = "<group>"; };
+		A11CE0010000000000000205 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		A11CE0010000000000000206 /* ToolbarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolbarView.swift; sourceTree = "<group>"; };
+		A11CE0010000000000000207 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
+		A11CE0010000000000000208 /* CanvasWorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasWorkspaceView.swift; sourceTree = "<group>"; };
+		A11CE0010000000000000209 /* CropInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CropInspectorView.swift; sourceTree = "<group>"; };
+		A11CE0010000000000000210 /* ResizeInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResizeInspectorView.swift; sourceTree = "<group>"; };
+		A11CE0010000000000000211 /* ExportViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportViews.swift; sourceTree = "<group>"; };
+		A11CE0010000000000000212 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A11CE0010000000000000213 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A11CE0010000000000000214 /* ResizeImage.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ResizeImage.entitlements; sourceTree = "<group>"; };
+		A11CE0010000000000000215 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		A11CE0010000000000000216 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A11CE0010000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A11CE0010000000000000113 /* ResizeImageCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A11CE0010000000000000005 /* ResizeImage */ = {
+			isa = PBXGroup;
+			children = (
+				A11CE0010000000000000201 /* ResizeImageApp.swift */,
+				A11CE0010000000000000202 /* ContentView.swift */,
+				A11CE0010000000000000205 /* AppModel.swift */,
+				A11CE0010000000000000204 /* ImageEngine.swift */,
+				A11CE0010000000000000203 /* Theme.swift */,
+				A11CE0010000000000000206 /* ToolbarView.swift */,
+				A11CE0010000000000000207 /* EmptyStateView.swift */,
+				A11CE0010000000000000208 /* CanvasWorkspaceView.swift */,
+				A11CE0010000000000000209 /* CropInspectorView.swift */,
+				A11CE0010000000000000210 /* ResizeInspectorView.swift */,
+				A11CE0010000000000000211 /* ExportViews.swift */,
+				A11CE0010000000000000212 /* Assets.xcassets */,
+				A11CE0010000000000000213 /* Info.plist */,
+				A11CE0010000000000000214 /* ResizeImage.entitlements */,
+			);
+			path = ResizeImage;
+			sourceTree = "<group>";
+		};
+		A11CE0010000000000000006 = {
+			isa = PBXGroup;
+			children = (
+				A11CE0010000000000000215 /* README.md */,
+				A11CE0010000000000000216 /* Package.swift */,
+				A11CE0010000000000000005 /* ResizeImage */,
+				A11CE0010000000000000007 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A11CE0010000000000000007 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A11CE0010000000000000002 /* ResizeImage.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A11CE0010000000000000001 /* ResizeImage */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A11CE0010000000000000008 /* Build configuration list for PBXNativeTarget "ResizeImage" */;
+			buildPhases = (
+				A11CE0010000000000000003 /* Sources */,
+				A11CE0010000000000000004 /* Frameworks */,
+				A11CE0010000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ResizeImage;
+			packageProductDependencies = (
+				A11CE0010000000000000302 /* ResizeImageCore */,
+			);
+			productName = ResizeImage;
+			productReference = A11CE0010000000000000002 /* ResizeImage.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A11CE001000000000000000A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					A11CE0010000000000000001 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = A11CE001000000000000000B /* Build configuration list for PBXProject "ResizeImage" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				"zh-Hans",
+				Base,
+			);
+			mainGroup = A11CE0010000000000000006;
+			packageReferences = (
+				A11CE0010000000000000301 /* XCLocalSwiftPackageReference "." */,
+			);
+			productRefGroup = A11CE0010000000000000007 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A11CE0010000000000000001 /* ResizeImage */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A11CE0010000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A11CE0010000000000000112 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A11CE0010000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A11CE0010000000000000101 /* ResizeImageApp.swift in Sources */,
+				A11CE0010000000000000102 /* ContentView.swift in Sources */,
+				A11CE0010000000000000103 /* Theme.swift in Sources */,
+				A11CE0010000000000000104 /* ImageEngine.swift in Sources */,
+				A11CE0010000000000000105 /* AppModel.swift in Sources */,
+				A11CE0010000000000000106 /* ToolbarView.swift in Sources */,
+				A11CE0010000000000000107 /* EmptyStateView.swift in Sources */,
+				A11CE0010000000000000108 /* CanvasWorkspaceView.swift in Sources */,
+				A11CE0010000000000000109 /* CropInspectorView.swift in Sources */,
+				A11CE0010000000000000110 /* ResizeInspectorView.swift in Sources */,
+				A11CE0010000000000000111 /* ExportViews.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A11CE001000000000000000C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		A11CE001000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		A11CE001000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ResizeImage/ResizeImage.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ResizeImage/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.songjiaqiang.ResizeImage;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		A11CE001000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ResizeImage/ResizeImage.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ResizeImage/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.songjiaqiang.ResizeImage;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A11CE0010000000000000008 /* Build configuration list for PBXNativeTarget "ResizeImage" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A11CE001000000000000000E /* Debug */,
+				A11CE001000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A11CE001000000000000000B /* Build configuration list for PBXProject "ResizeImage" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A11CE001000000000000000C /* Debug */,
+				A11CE001000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A11CE0010000000000000301 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A11CE0010000000000000302 /* ResizeImageCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A11CE0010000000000000301 /* XCLocalSwiftPackageReference "." */;
+			productName = ResizeImageCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A11CE001000000000000000A /* Project object */;
+}
