@@ -39,9 +39,14 @@ final class AppModel: ObservableObject {
     @Published var focusedID: String?
     @Published var bitmap: LoadedBitmap?
     @Published var previewImage: NSImage?
+    static let minZoomScale: Double = 0.1
+    static let maxZoomScale: Double = 8.0
+
     @Published var stackedPreviews: [StackedPreview] = []
     @Published var mode: EditorMode = .crop
     @Published var zoomFit: Bool = true
+    @Published var zoomScale: Double = 1.0
+    @Published var fitScale: Double = 1.0
     @Published var inspectorFilter: InspectorFilter = .social
     @Published var selectedPresetID: String? = "ig-4x5"
     @Published var landscape: Bool = false
@@ -70,6 +75,22 @@ final class AppModel: ObservableObject {
     @Published var sidebarWidth: CGFloat = Theme.sidebarDefaultWidth
 
     var hasImage: Bool { !assets.isEmpty && (bitmap != nil || isBatch) }
+
+    var effectiveZoomScale: Double {
+        zoomFit ? fitScale : zoomScale
+    }
+
+    var zoomPercentLabel: String {
+        "\(Int((effectiveZoomScale * 100).rounded()))%"
+    }
+
+    var canZoomIn: Bool {
+        effectiveZoomScale < Self.maxZoomScale - 0.001
+    }
+
+    var canZoomOut: Bool {
+        effectiveZoomScale > Self.minZoomScale + 0.001
+    }
 
     var isBatch: Bool { selection.isBatch }
 
@@ -235,7 +256,11 @@ final class AppModel: ObservableObject {
     }
 
     func load(urls: [URL]) {
-        let images = urls.filter { ImageEngine.isSupported($0) }
+        var seen = Set<URL>()
+        let images = urls
+            .map(ImageEngine.normalizeFileURL)
+            .filter { ImageEngine.isSupported($0) }
+            .filter { seen.insert($0).inserted }
         guard !images.isEmpty else {
             errorMessage = "请拖入 PNG、JPG、WebP 或 HEIC 图片。"
             return
@@ -346,6 +371,7 @@ final class AppModel: ObservableObject {
         rotationTurns = 0
         mode = .crop
         zoomFit = true
+        zoomScale = 1.0
         inspectorFilter = .social
         applyPreset(id: "ig-4x5")
         resizeMultiplier = 0.5
@@ -474,6 +500,39 @@ final class AppModel: ObservableObject {
             aspectLocked.toggle()
         } else {
             setFreeform(!freeform)
+        }
+    }
+
+    func setZoomFit() {
+        zoomFit = true
+    }
+
+    func setZoomActualSize() {
+        setZoomScale(1.0)
+    }
+
+    func setZoomScale(_ scale: Double) {
+        zoomFit = false
+        zoomScale = min(max(scale, Self.minZoomScale), Self.maxZoomScale)
+    }
+
+    func zoomBy(factor: Double) {
+        guard factor.isFinite, factor > 0 else { return }
+        setZoomScale(effectiveZoomScale * factor)
+    }
+
+    func zoomIn() {
+        zoomBy(factor: 1.25)
+    }
+
+    func zoomOut() {
+        zoomBy(factor: 0.8)
+    }
+
+    func updateFitScale(_ scale: Double) {
+        guard scale.isFinite, scale > 0 else { return }
+        if abs(fitScale - scale) > 0.0005 {
+            fitScale = scale
         }
     }
 

@@ -57,14 +57,47 @@ struct LoadedBitmap {
 }
 
 enum ImageEngine {
-    static let supportedExtensions: Set<String> = ["png", "jpg", "jpeg", "webp", "heic", "heif", "tif", "tiff"]
+    static let supportedExtensions: Set<String> = ["png", "jpg", "jpeg", "webp", "heic", "heif", "tif", "tiff", "gif"]
+    static let supportedContentTypes: [UTType] = {
+        var types: [UTType] = [.png, .jpeg, .webP, .heic, .tiff, .gif]
+        if let heif = UTType("public.heif") {
+            types.append(heif)
+        }
+        return types
+    }()
+
+    static func normalizeFileURL(_ url: URL) -> URL {
+        guard url.isFileURL else { return url }
+        if let filePathURL = (url as NSURL).filePathURL {
+            return filePathURL.standardizedFileURL
+        }
+        return url.standardizedFileURL
+    }
 
     static func isSupported(_ url: URL) -> Bool {
-        supportedExtensions.contains(url.pathExtension.lowercased())
+        let resolved = normalizeFileURL(url)
+        guard resolved.isFileURL, !resolved.path.isEmpty else { return false }
+        if (try? resolved.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+            return false
+        }
+        if supportedExtensions.contains(resolved.pathExtension.lowercased()) {
+            return true
+        }
+        if let contentType = try? resolved.resourceValues(forKeys: [.contentTypeKey]).contentType {
+            return supportedContentTypes.contains { contentType.conforms(to: $0) }
+        }
+        return false
     }
 
     static func load(url: URL) throws -> LoadedBitmap {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else {
+        let resolved = normalizeFileURL(url)
+        let accessed = resolved.startAccessingSecurityScopedResource()
+        defer {
+            if accessed {
+                resolved.stopAccessingSecurityScopedResource()
+            }
+        }
+        guard let source = CGImageSourceCreateWithURL(resolved as CFURL, nil) else {
             throw ImageEngineError.unreadable
         }
         let options: [CFString: Any] = [kCGImageSourceShouldCache: true]
@@ -77,15 +110,15 @@ enum ImageEngine {
         let orientation = CGImagePropertyOrientation(rawValue: orientationValue) ?? .up
         let normalized = normalize(raw, orientation: orientation)
 
-        let values = try url.resourceValues(forKeys: [.fileSizeKey])
+        let values = try resolved.resourceValues(forKeys: [.fileSizeKey])
         let fileSize = Int64(values.fileSize ?? 0)
 
         return LoadedBitmap(
-            url: url,
+            url: resolved,
             cgImage: normalized,
             pixelSize: PixelSize(width: normalized.width, height: normalized.height),
             fileSize: fileSize,
-            originalExtension: url.pathExtension
+            originalExtension: resolved.pathExtension
         )
     }
 
