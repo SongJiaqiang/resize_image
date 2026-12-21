@@ -102,9 +102,53 @@ struct ToolbarView: View {
     }
 
     private var zoomToggle: some View {
-        HStack(spacing: 0) {
-            zoomChip("适应", selected: model.zoomFit) { model.zoomFit = true }
-            zoomChip("100%", selected: !model.zoomFit) { model.zoomFit = false }
+        HStack(spacing: 2) {
+            Button(action: model.zoomOut) {
+                Image(systemName: "minus")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(model.canZoomOut ? Theme.textSecondary : Theme.textTertiary.opacity(0.5))
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .disabled(!model.canZoomOut)
+            .help("缩小 (⌘-)")
+
+            Menu {
+                Button("适应窗口    ⌘0") { model.setZoomFit() }
+                Button("实际大小 (100%)    ⌘1") { model.setZoomActualSize() }
+                Divider()
+                ForEach([0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0], id: \.self) { level in
+                    Button("\(Int(level * 100))%") {
+                        model.setZoomScale(level)
+                    }
+                }
+            } label: {
+                Text(model.zoomPercentLabel)
+                    .font(.mono(11, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .frame(minWidth: 44)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 4)
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("选择缩放比例（也支持触控板双指缩放或 ⌘+滚轮）")
+
+            Button(action: model.zoomIn) {
+                Image(systemName: "plus")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(model.canZoomIn ? Theme.textSecondary : Theme.textTertiary.opacity(0.5))
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .disabled(!model.canZoomIn)
+            .help("放大 (⌘+)")
+
+            Divider()
+                .frame(height: 14)
+                .padding(.horizontal, 2)
+
+            zoomChip("适应", selected: model.zoomFit) { model.setZoomFit() }
         }
         .padding(3)
         .background(Theme.cardSurface)
