@@ -6,7 +6,7 @@ struct ExportDockView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("输出文件名（自动追加参数）")
+            Text(model.isBatch ? "批量输出命名规则（自动追加参数）" : "输出文件名（自动追加参数）")
                 .font(.studio(11))
                 .foregroundStyle(Theme.textTertiary)
             Text(model.automaticFilename)
@@ -15,15 +15,21 @@ struct ExportDockView: View {
                 .lineLimit(2)
 
             Toggle(isOn: $model.saveToOriginalFolder) {
-                Text("保存至原图目录  ·  \(model.sourceFolderLabel)")
+                Text(model.isBatch ? "保存至各自原图目录  ·  \(model.sourceFolderLabel)" : "保存至原图目录  ·  \(model.sourceFolderLabel)")
                     .font(.studio(11))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
             }
             .toggleStyle(.checkbox)
 
+            if let progress = model.exportProgressText {
+                Text(progress)
+                    .font(.studio(11, weight: .medium))
+                    .foregroundStyle(Theme.systemBlue)
+            }
+
             Button(action: model.exportToOriginalFolder) {
-                Text("一键导出到原图位置  ⌘E")
+                Text(model.exportButtonTitle)
                     .font(.studio(13, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
@@ -32,7 +38,7 @@ struct ExportDockView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
             .buttonStyle(.plain)
-            .disabled(!model.hasImage || model.isExporting)
+            .disabled(!model.hasImage || model.isExporting || model.selectedCount == 0)
 
             Button {
                 model.prepareCustomExport()

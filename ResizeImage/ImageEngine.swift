@@ -43,6 +43,17 @@ struct LoadedBitmap {
     var nsImage: NSImage {
         NSImage(cgImage: cgImage, size: NSSize(width: pixelSize.width, height: pixelSize.height))
     }
+
+    func thumbnail(maxSide: CGFloat = 72) -> NSImage {
+        let longest = CGFloat(max(pixelSize.width, pixelSize.height))
+        let scale = min(1, maxSide / max(longest, 1))
+        let size = PixelSize(
+            width: max(1, Int((CGFloat(pixelSize.width) * scale).rounded())),
+            height: max(1, Int((CGFloat(pixelSize.height) * scale).rounded()))
+        )
+        let resized = ImageEngine.resize(cgImage, to: size, algorithm: .bilinear) ?? cgImage
+        return NSImage(cgImage: resized, size: NSSize(width: size.width, height: size.height))
+    }
 }
 
 enum ImageEngine {

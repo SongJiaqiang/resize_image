@@ -14,6 +14,10 @@ struct ContentView: View {
                 ToolbarView()
                 Hairline()
                 HStack(spacing: 0) {
+                    if model.sidebarExpanded {
+                        AssetSidebarView()
+                            .transition(.move(edge: .leading).combined(with: .opacity))
+                    }
                     workspace
                     if model.hasImage {
                         Rectangle()
@@ -49,6 +53,7 @@ struct ContentView: View {
         .onAppear {
             NSApp.appearance = NSAppearance(named: .aqua)
         }
+        .animation(.easeInOut(duration: 0.2), value: model.sidebarExpanded)
     }
 
     @ViewBuilder
@@ -62,9 +67,7 @@ struct ContentView: View {
 
     @ViewBuilder
     private var inspector: some View {
-        if !model.hasImage {
-            EmptyInspectorPlaceholder()
-        } else if model.mode == .crop {
+        if model.mode == .crop {
             CropInspectorView()
         } else {
             ResizeInspectorView()
@@ -114,21 +117,5 @@ final class DropURLCollector: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return urls
-    }
-}
-
-struct EmptyInspectorPlaceholder: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("ResizeImage")
-                .font(.studio(16, weight: .bold))
-                .foregroundStyle(Theme.textPrimary)
-            Text("打开一张图片后，可在这里选择裁剪模板或像素缩放参数。")
-                .font(.studio(12))
-                .foregroundStyle(Theme.textSecondary)
-            Spacer()
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

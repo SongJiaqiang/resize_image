@@ -31,12 +31,21 @@ In Xcode you can also run the same package tests from the Test navigator after o
 
 | Shortcut | Action |
 | --- | --- |
-| `⌘O` | Open local image |
+| `⌘O` | Open / add local images |
+| `⌘⌥S` | Expand or collapse the asset sidebar |
 | `1` / `2` | Switch Crop / Resize |
 | `L` | Toggle aspect lock |
 | `R` | Reset crop or scale |
 | `⌘E` | One-click export to the original folder |
 | `⇧⌘E` | Custom export sheet |
+
+## v1.1 multi-image workflow
+
+- Left **素材栏** defaults to 220pt and can be dragged between 180–320pt.
+- Drop or pick multiple images; check rows to build a selection.
+- One selected image keeps the v1 single-image preview.
+- Multiple selected images are center-stacked at 60% opacity under one shared crop frame.
+- Batch export writes each selected file next to its original, using `{原名}_ig-4x5_1080x1350.jpg` style names.
 
 ## Export names
 

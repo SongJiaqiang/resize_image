@@ -16,6 +16,9 @@ enum Theme {
 
     static let toolbarHeight: CGFloat = 52
     static let inspectorWidth: CGFloat = 320
+    static let sidebarDefaultWidth: CGFloat = 220
+    static let sidebarMinWidth: CGFloat = 180
+    static let sidebarMaxWidth: CGFloat = 320
     static let windowCorner: CGFloat = 16
 }
 

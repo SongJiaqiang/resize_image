@@ -60,6 +60,20 @@ public enum FilenameRules {
         }
     }
 
+    public static func batchPattern(
+        cropSlug: String?,
+        multiplier: Double?,
+        outputSize: PixelSize,
+        fileExtension: String
+    ) -> String {
+        BatchExport.filenamePattern(
+            cropSlug: cropSlug,
+            multiplier: multiplier,
+            outputSize: outputSize,
+            fileExtension: fileExtension
+        )
+    }
+
     public static func automaticFilename(_ input: ExportNamingInput) -> String {
         var parts = [stem(from: input.originalFilename)]
         if let slug = input.cropSlug, !slug.isEmpty {

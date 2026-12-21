@@ -18,6 +18,7 @@
 		A11CE0010000000000000109 /* CropInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000209 /* CropInspectorView.swift */; };
 		A11CE0010000000000000110 /* ResizeInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000210 /* ResizeInspectorView.swift */; };
 		A11CE0010000000000000111 /* ExportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000211 /* ExportViews.swift */; };
+		A11CE0010000000000000114 /* AssetSidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000217 /* AssetSidebarView.swift */; };
 		A11CE0010000000000000112 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A11CE0010000000000000212 /* Assets.xcassets */; };
 		A11CE0010000000000000113 /* ResizeImageCore in Frameworks */ = {isa = PBXBuildFile; productRef = A11CE0010000000000000302 /* ResizeImageCore */; };
 /* End PBXBuildFile section */
@@ -40,6 +41,7 @@
 		A11CE0010000000000000214 /* ResizeImage.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ResizeImage.entitlements; sourceTree = "<group>"; };
 		A11CE0010000000000000215 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		A11CE0010000000000000216 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
+		A11CE0010000000000000217 /* AssetSidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssetSidebarView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -68,6 +70,7 @@
 				A11CE0010000000000000209 /* CropInspectorView.swift */,
 				A11CE0010000000000000210 /* ResizeInspectorView.swift */,
 				A11CE0010000000000000211 /* ExportViews.swift */,
+				A11CE0010000000000000217 /* AssetSidebarView.swift */,
 				A11CE0010000000000000212 /* Assets.xcassets */,
 				A11CE0010000000000000213 /* Info.plist */,
 				A11CE0010000000000000214 /* ResizeImage.entitlements */,
@@ -180,6 +183,7 @@
 				A11CE0010000000000000109 /* CropInspectorView.swift in Sources */,
 				A11CE0010000000000000110 /* ResizeInspectorView.swift in Sources */,
 				A11CE0010000000000000111 /* ExportViews.swift in Sources */,
+				A11CE0010000000000000114 /* AssetSidebarView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
