@@ -4,10 +4,25 @@ import ResizeImageCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct QueuedImage: Identifiable, Equatable {
-    var id: URL { url }
+struct AssetItem: Identifiable, Equatable {
+    var id: String { url.standardizedFileURL.path }
     var url: URL
     var displayName: String
+    var pixelSize: PixelSize
+    var fileSize: Int64
+    var originalExtension: String
+    var thumbnail: NSImage
+    var bitmap: LoadedBitmap
+
+    static func == (lhs: AssetItem, rhs: AssetItem) -> Bool {
+        lhs.id == rhs.id
+    }
+}
+
+struct StackedPreview: Identifiable {
+    var id: String
+    var image: NSImage
+    var size: PixelSize
 }
 
 struct ExportToast: Equatable {
@@ -19,10 +34,12 @@ struct ExportToast: Equatable {
 
 @MainActor
 final class AppModel: ObservableObject {
-    @Published var queue: [QueuedImage] = []
-    @Published var currentIndex: Int = 0
+    @Published var assets: [AssetItem] = []
+    @Published var selection = AssetSelection()
+    @Published var focusedID: String?
     @Published var bitmap: LoadedBitmap?
     @Published var previewImage: NSImage?
+    @Published var stackedPreviews: [StackedPreview] = []
     @Published var mode: EditorMode = .crop
     @Published var zoomFit: Bool = true
     @Published var inspectorFilter: InspectorFilter = .social
@@ -48,14 +65,39 @@ final class AppModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var isDropTargeted: Bool = false
     @Published var isExporting: Bool = false
+    @Published var exportProgressText: String?
+    @Published var sidebarExpanded: Bool = true
+    @Published var sidebarWidth: CGFloat = Theme.sidebarDefaultWidth
 
-    var hasImage: Bool { bitmap != nil }
+    var hasImage: Bool { !assets.isEmpty && (bitmap != nil || isBatch) }
 
-    var currentURL: URL? { bitmap?.url }
+    var isBatch: Bool { selection.isBatch }
+
+    var selectedCount: Int { selection.selectedCount }
+
+    var selectedAssets: [AssetItem] {
+        selection.selectedInOrder.compactMap { id in assets.first { $0.id == id } }
+    }
+
+    var focusedAsset: AssetItem? {
+        if let focusedID, let asset = assets.first(where: { $0.id == focusedID }) {
+            return asset
+        }
+        return selectedAssets.first ?? assets.first
+    }
+
+    var currentURL: URL? { focusedAsset?.url }
 
     var workingPixelSize: PixelSize {
-        guard let bitmap else { return PixelSize(width: 1, height: 1) }
-        return rotationTurns % 2 == 0 ? bitmap.pixelSize : bitmap.pixelSize.swapped()
+        guard let asset = focusedAsset else { return PixelSize(width: 1, height: 1) }
+        return rotatedSize(for: asset)
+    }
+
+    var cropCanvasSize: PixelSize {
+        if isBatch {
+            return StackCropMath.canvasSize(for: selectedAssets.map { rotatedSize(for: $0) })
+        }
+        return workingPixelSize
     }
 
     var selectedPreset: CropPreset? {
@@ -78,11 +120,11 @@ final class AppModel: ObservableObject {
         if cropIsActive {
             return currentPlan.outputSizeForCropStage
         }
-        return workingPixelSize
+        return cropCanvasSize
     }
 
     var cropIsActive: Bool {
-        let full = CropRect.fullImage(workingPixelSize)
+        let full = CropRect.fullImage(cropCanvasSize)
         return selectedPreset != nil
             || rotationTurns != 0
             || abs(cropRect.x - full.x) > 0.5
@@ -92,36 +134,50 @@ final class AppModel: ObservableObject {
     }
 
     var currentPlan: ExportPlan {
-        ExportPlan.make(
-            sourceSize: bitmap?.pixelSize ?? PixelSize(width: 1, height: 1),
-            cropRect: cropRect,
-            rotationQuarterTurnsClockwise: rotationTurns,
-            selectedPreset: selectedPreset,
-            freeform: freeform,
-            cropOutputSize: cropOutputSize,
-            resizeMultiplier: mode == .resize ? resizeMultiplier : 1,
-            mode: mode
-        )
+        plan(for: focusedAsset)
     }
 
     var automaticFilename: String {
-        guard let bitmap else { return "未命名.jpg" }
-        let ext = outputFormat.resolvedExtension(originalExtension: bitmap.originalExtension)
-        return currentPlan.automaticFilename(originalFilename: bitmap.url.lastPathComponent, fileExtension: ext)
+        if isBatch {
+            let ext = outputFormat.resolvedExtension(originalExtension: focusedAsset?.originalExtension ?? "jpg")
+            return FilenameRules.batchPattern(
+                cropSlug: currentPlan.didCrop ? currentPlan.cropSlug : nil,
+                multiplier: currentPlan.didResize ? currentPlan.multiplier : nil,
+                outputSize: currentPlan.outputSize,
+                fileExtension: ext
+            )
+        }
+        guard let asset = focusedAsset else { return "未命名.jpg" }
+        let ext = outputFormat.resolvedExtension(originalExtension: asset.originalExtension)
+        return plan(for: asset).automaticFilename(originalFilename: asset.displayName, fileExtension: ext)
     }
 
     var fileInfoBadge: String {
-        guard let bitmap else { return "" }
-        return "\(bitmap.url.lastPathComponent)  ·  \(bitmap.pixelSize.width) × \(bitmap.pixelSize.height)  ·  \(FileSizeFormat.label(bytes: bitmap.fileSize))"
+        if assets.isEmpty { return "" }
+        if isBatch {
+            return "已选 \(selectedCount) / \(assets.count) 张  ·  叠放 60%"
+        }
+        guard let asset = focusedAsset else { return "已导入 \(assets.count) 张" }
+        return "\(asset.displayName)  ·  \(asset.pixelSize.width) × \(asset.pixelSize.height)  ·  \(FileSizeFormat.label(bytes: asset.fileSize))"
     }
 
     var sourceFolderLabel: String {
-        guard let url = bitmap?.url.deletingLastPathComponent() else { return "原图目录" }
+        if isBatch {
+            return "共 \(selectedCount) 张待导出"
+        }
+        guard let url = focusedAsset?.url.deletingLastPathComponent() else { return "原图目录" }
         return url.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
     }
 
+    var exportButtonTitle: String {
+        if isBatch {
+            return "一键导出 \(selectedCount) 张到原图位置  ⌘E"
+        }
+        return "一键导出到原图位置  ⌘E"
+    }
+
     var inferredOriginalFormat: OutputFormat {
-        switch FilenameRules.normalizedExtension(bitmap?.originalExtension ?? "jpg") {
+        switch FilenameRules.normalizedExtension(focusedAsset?.originalExtension ?? "jpg") {
         case "png": return .png
         case "webp": return .webp
         case "heic", "heif": return .heic
@@ -132,23 +188,39 @@ final class AppModel: ObservableObject {
     var cropPillText: String {
         let size = mode == .crop ? cropOutputSize : cropRect.pixelSize
         let ratio = selectedPreset?.ratioLabel ?? String(format: "%.2f:1", cropRect.width / max(cropRect.height, 1))
+        let base: String
         if let preset = selectedPreset {
-            return "裁剪区域  \(cropOutputSize.width) × \(cropOutputSize.height) px  ·  \(preset.ratioLabel) (\(preset.name))"
+            base = "裁剪区域  \(cropOutputSize.width) × \(cropOutputSize.height) px  ·  \(preset.ratioLabel) (\(preset.name))"
+        } else {
+            base = "裁剪区域  \(size.width) × \(size.height) px  ·  \(ratio)"
         }
-        return "裁剪区域  \(size.width) × \(size.height) px  ·  \(ratio)"
+        if isBatch {
+            return "\(base)    叠放 \(selectedCount) 张 · 60%"
+        }
+        return base
     }
 
     var resizePillText: String {
-        guard let bitmap else { return "" }
-        let source = workingPixelSize
+        guard let asset = focusedAsset else { return "" }
+        let source = cropCanvasSize
         let estimated = FileSizeFormat.estimateBytes(
-            originalBytes: bitmap.fileSize,
-            source: bitmap.pixelSize,
+            originalBytes: asset.fileSize,
+            source: asset.pixelSize,
             target: resizeTarget,
             format: outputFormat == .original ? inferredOriginalFormat : outputFormat,
             quality: jpegQuality
         )
-        return "原图  \(source.width) × \(source.height) px  (\(FileSizeFormat.label(bytes: bitmap.fileSize)))   →   目标  \(resizeTarget.width) × \(resizeTarget.height) px  (\(MultiplierFormat.token(resizeMultiplier))  ·  约 \(FileSizeFormat.label(bytes: estimated)))"
+        let base = "原图  \(source.width) × \(source.height) px  (\(FileSizeFormat.label(bytes: asset.fileSize)))   →   目标  \(resizeTarget.width) × \(resizeTarget.height) px  (\(MultiplierFormat.token(resizeMultiplier))  ·  约 \(FileSizeFormat.label(bytes: estimated)))"
+        if isBatch {
+            return "\(base)    叠放 \(selectedCount) 张 · 60%"
+        }
+        return base
+    }
+
+    func toggleSidebar() {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            sidebarExpanded.toggle()
+        }
     }
 
     func openPanel() {
@@ -168,28 +240,106 @@ final class AppModel: ObservableObject {
             errorMessage = "请拖入 PNG、JPG、WebP 或 HEIC 图片。"
             return
         }
-        queue = images.map { QueuedImage(url: $0, displayName: $0.lastPathComponent) }
-        currentIndex = 0
-        loadCurrent()
-    }
 
-    func selectQueue(index: Int) {
-        guard queue.indices.contains(index) else { return }
-        currentIndex = index
-        loadCurrent()
-    }
-
-    func loadCurrent() {
-        guard queue.indices.contains(currentIndex) else { return }
-        do {
-            let loaded = try ImageEngine.load(url: queue[currentIndex].url)
-            bitmap = loaded
-            previewImage = loaded.nsImage
-            resetForNewImage()
-            errorMessage = nil
-        } catch {
-            errorMessage = error.localizedDescription
+        let wasEmpty = assets.isEmpty
+        var addedIDs: [String] = []
+        for url in images {
+            let standardized = url.standardizedFileURL
+            if assets.contains(where: { $0.url.standardizedFileURL == standardized }) {
+                continue
+            }
+            do {
+                let loaded = try ImageEngine.load(url: standardized)
+                let item = AssetItem(
+                    url: standardized,
+                    displayName: standardized.lastPathComponent,
+                    pixelSize: loaded.pixelSize,
+                    fileSize: loaded.fileSize,
+                    originalExtension: loaded.originalExtension,
+                    thumbnail: loaded.thumbnail(),
+                    bitmap: loaded
+                )
+                assets.append(item)
+                addedIDs.append(item.id)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
         }
+
+        guard !addedIDs.isEmpty else { return }
+        selection.replaceLibrary(assets.map(\.id), selectingAll: false)
+        selection.append(addedIDs, selectNew: true)
+        if wasEmpty {
+            resetForNewImage()
+        }
+        focusedID = addedIDs.first
+        refreshFocusedBitmap()
+        syncCropSpace(resetCrop: true)
+        errorMessage = nil
+    }
+
+    func focusAsset(_ id: String) {
+        focusedID = id
+        refreshFocusedBitmap()
+        if !isBatch {
+            syncCropSpace(resetCrop: false)
+        }
+    }
+
+    func toggleSelection(_ id: String) {
+        selection.toggle(id)
+        if selection.selectedIDs.isEmpty {
+            selection.toggle(id)
+        }
+        if !selection.selectedIDs.contains(focusedID ?? "") {
+            focusedID = selection.selectedInOrder.first
+        }
+        refreshFocusedBitmap()
+        syncCropSpace(resetCrop: true)
+    }
+
+    func selectAllAssets() {
+        selection.selectAll()
+        refreshFocusedBitmap()
+        syncCropSpace(resetCrop: true)
+    }
+
+    func invertSelection() {
+        selection.invert()
+        if selection.selectedIDs.isEmpty, let first = assets.first {
+            selection.toggle(first.id)
+        }
+        focusedID = selection.selectedInOrder.first ?? focusedID
+        refreshFocusedBitmap()
+        syncCropSpace(resetCrop: true)
+    }
+
+    func clearLibrary() {
+        assets.removeAll()
+        selection.clear()
+        focusedID = nil
+        bitmap = nil
+        previewImage = nil
+        stackedPreviews = []
+    }
+
+    func removeAsset(_ id: String) {
+        assets.removeAll { $0.id == id }
+        selection.remove(id)
+        selection.replaceLibrary(assets.map(\.id), selectingAll: false)
+        if focusedID == id {
+            focusedID = selection.selectedInOrder.first ?? assets.first?.id
+        }
+        if assets.isEmpty {
+            clearLibrary()
+            return
+        }
+        if selection.selectedIDs.isEmpty, let first = assets.first {
+            selection.toggle(first.id)
+            focusedID = first.id
+        }
+        refreshFocusedBitmap()
+        syncCropSpace(resetCrop: true)
     }
 
     func resetForNewImage() {
@@ -222,7 +372,7 @@ final class AppModel: ObservableObject {
             let longSide = max(cropRect.width, cropRect.height)
             let shortSide = min(cropRect.width, cropRect.height)
             let aspect = landscape ? longSide / shortSide : shortSide / longSide
-            cropRect = CropGeometry.largestCenteredCrop(image: workingPixelSize, aspect: aspect)
+            cropRect = CropGeometry.largestCenteredCrop(image: cropCanvasSize, aspect: aspect)
         }
     }
 
@@ -231,7 +381,7 @@ final class AppModel: ObservableObject {
         if let size = preset.pixelSize {
             cropOutputSize = size
         }
-        cropRect = CropGeometry.largestCenteredCrop(image: workingPixelSize, aspect: preset.aspect.ratio)
+        cropRect = CropGeometry.largestCenteredCrop(image: cropCanvasSize, aspect: preset.aspect.ratio)
         if preset.pixelSize == nil {
             cropOutputSize = cropRect.pixelSize
         }
@@ -249,7 +399,7 @@ final class AppModel: ObservableObject {
     }
 
     func updateCropRect(_ rect: CropRect) {
-        cropRect = CropGeometry.clamped(rect, to: workingPixelSize)
+        cropRect = CropGeometry.clamped(rect, to: cropCanvasSize)
         if freeform || selectedPreset?.pixelSize == nil {
             cropOutputSize = cropRect.pixelSize
         }
@@ -264,7 +414,7 @@ final class AppModel: ObservableObject {
         }
         cropOutputSize = size
         if freeform {
-            cropRect = CropGeometry.applyingPixelSize(size, to: cropRect, image: workingPixelSize, lockedAspect: lockedAspect)
+            cropRect = CropGeometry.applyingPixelSize(size, to: cropRect, image: cropCanvasSize, lockedAspect: lockedAspect)
         }
     }
 
@@ -276,17 +426,17 @@ final class AppModel: ObservableObject {
         }
         cropOutputSize = size
         if freeform {
-            cropRect = CropGeometry.applyingPixelSize(size, to: cropRect, image: workingPixelSize, lockedAspect: lockedAspect)
+            cropRect = CropGeometry.applyingPixelSize(size, to: cropRect, image: cropCanvasSize, lockedAspect: lockedAspect)
         }
     }
 
     func rotate(clockwise: Bool) {
         if clockwise {
-            let (rect, _) = CropGeometry.rotated90Clockwise(cropRect, image: workingPixelSize)
+            let (rect, _) = CropGeometry.rotated90Clockwise(cropRect, image: cropCanvasSize)
             rotationTurns = (rotationTurns + 1) % 4
             cropRect = rect
         } else {
-            let (rect, _) = CropGeometry.rotated90CounterClockwise(cropRect, image: workingPixelSize)
+            let (rect, _) = CropGeometry.rotated90CounterClockwise(cropRect, image: cropCanvasSize)
             rotationTurns = (rotationTurns + 3) % 4
             cropRect = rect
         }
@@ -309,8 +459,8 @@ final class AppModel: ObservableObject {
             if let id = selectedPresetID {
                 applyPreset(id: id)
             } else {
-                cropRect = .fullImage(workingPixelSize)
-                cropOutputSize = workingPixelSize
+                cropRect = .fullImage(cropCanvasSize)
+                cropOutputSize = cropCanvasSize
             }
         } else {
             resizeMultiplier = 1
@@ -329,12 +479,12 @@ final class AppModel: ObservableObject {
 
     func applyMultiplier(_ value: Double) {
         resizeMultiplier = ResizeMath.clampMultiplier(value)
-        let source = currentPlan.didCrop ? cropStageSize : workingPixelSize
+        let source = currentPlan.didCrop ? cropStageSize : cropCanvasSize
         resizeTarget = ResizeMath.scaledSize(from: source, multiplier: resizeMultiplier)
     }
 
     func setResizeWidth(_ width: Int) {
-        let source = currentPlan.didCrop ? cropStageSize : workingPixelSize
+        let source = currentPlan.didCrop ? cropStageSize : cropCanvasSize
         var target = resizeTarget
         target.width = max(1, width)
         if aspectLocked {
@@ -345,7 +495,7 @@ final class AppModel: ObservableObject {
     }
 
     func setResizeHeight(_ height: Int) {
-        let source = currentPlan.didCrop ? cropStageSize : workingPixelSize
+        let source = currentPlan.didCrop ? cropStageSize : cropCanvasSize
         var target = resizeTarget
         target.height = max(1, height)
         if aspectLocked {
@@ -357,7 +507,7 @@ final class AppModel: ObservableObject {
 
     func restoreOriginalSize() {
         resizeMultiplier = 1
-        resizeTarget = currentPlan.didCrop ? cropStageSize : workingPixelSize
+        resizeTarget = currentPlan.didCrop ? cropStageSize : cropCanvasSize
     }
 
     var cropStageSize: PixelSize {
@@ -367,7 +517,7 @@ final class AppModel: ObservableObject {
         if cropIsActive {
             return freeform ? cropRect.pixelSize : cropOutputSize
         }
-        return workingPixelSize
+        return cropCanvasSize
     }
 
     func refreshResizeTargetFromWorkingImage() {
@@ -375,14 +525,15 @@ final class AppModel: ObservableObject {
     }
 
     func refreshPreview() {
-        guard let bitmap else { return }
-        let rotated = ImageEngine.rotate(bitmap.cgImage, quarterTurnsClockwise: rotationTurns)
-        previewImage = NSImage(cgImage: rotated, size: NSSize(width: rotated.width, height: rotated.height))
+        refreshFocusedBitmap()
+        refreshPreviewImagesOnly()
     }
 
     func prepareCustomExport() {
-        customFilenameStem = (automaticFilename as NSString).deletingPathExtension
-        customDestination = bitmap?.url.deletingLastPathComponent()
+        customFilenameStem = isBatch
+            ? FilenameRules.stem(from: focusedAsset?.displayName ?? "export")
+            : (automaticFilename as NSString).deletingPathExtension
+        customDestination = focusedAsset?.url.deletingLastPathComponent()
         useCustomDestination = false
         showCustomExport = true
     }
@@ -400,14 +551,31 @@ final class AppModel: ObservableObject {
     }
 
     func exportToOriginalFolder() {
-        export(to: bitmap?.url.deletingLastPathComponent(), filename: automaticFilename, policy: .appendIndex)
+        if isBatch {
+            exportBatch(toCustomFolder: nil, policy: .appendIndex, customStem: nil)
+        } else {
+            exportSingle(
+                asset: focusedAsset,
+                folder: focusedAsset?.url.deletingLastPathComponent(),
+                filename: automaticFilename,
+                policy: .appendIndex
+            )
+        }
     }
 
     func exportCustom() {
-        let ext = outputFormat.resolvedExtension(originalExtension: bitmap?.originalExtension ?? "jpg")
-        let filename = customFilenameStem.hasSuffix(".\(ext)") ? customFilenameStem : "\(customFilenameStem).\(ext)"
-        let folder = useCustomDestination ? customDestination : bitmap?.url.deletingLastPathComponent()
-        export(to: folder, filename: filename, policy: duplicatePolicy)
+        if isBatch {
+            exportBatch(
+                toCustomFolder: useCustomDestination ? customDestination : nil,
+                policy: duplicatePolicy,
+                customStem: customFilenameStem
+            )
+        } else {
+            let ext = outputFormat.resolvedExtension(originalExtension: focusedAsset?.originalExtension ?? "jpg")
+            let filename = customFilenameStem.hasSuffix(".\(ext)") ? customFilenameStem : "\(customFilenameStem).\(ext)"
+            let folder = useCustomDestination ? customDestination : focusedAsset?.url.deletingLastPathComponent()
+            exportSingle(asset: focusedAsset, folder: folder, filename: filename, policy: duplicatePolicy)
+        }
         showCustomExport = false
     }
 
@@ -415,33 +583,138 @@ final class AppModel: ObservableObject {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
-    private func export(to folder: URL?, filename: String, policy: DuplicatePolicy) {
-        guard let bitmap, let folder else { return }
+    func plan(for asset: AssetItem?) -> ExportPlan {
+        guard let asset else {
+            return ExportPlan.make(
+                sourceSize: PixelSize(width: 1, height: 1),
+                cropRect: cropRect,
+                rotationQuarterTurnsClockwise: rotationTurns,
+                selectedPreset: selectedPreset,
+                freeform: freeform,
+                cropOutputSize: cropOutputSize,
+                resizeMultiplier: mode == .resize ? resizeMultiplier : 1,
+                mode: mode
+            )
+        }
+        let working = rotatedSize(for: asset)
+        let mappedCrop: CropRect
+        if isBatch {
+            mappedCrop = StackCropMath.mapSharedCrop(cropRect, image: working, canvas: cropCanvasSize)
+        } else {
+            mappedCrop = cropRect
+        }
+        return ExportPlan.make(
+            sourceSize: asset.pixelSize,
+            cropRect: mappedCrop,
+            rotationQuarterTurnsClockwise: rotationTurns,
+            selectedPreset: selectedPreset,
+            freeform: freeform,
+            cropOutputSize: cropOutputSize,
+            resizeMultiplier: mode == .resize ? resizeMultiplier : 1,
+            mode: mode
+        )
+    }
+
+    private func rotatedSize(for asset: AssetItem) -> PixelSize {
+        rotationTurns % 2 == 0 ? asset.pixelSize : asset.pixelSize.swapped()
+    }
+
+    private func refreshFocusedBitmap() {
+        bitmap = focusedAsset?.bitmap
+        refreshPreviewImagesOnly()
+    }
+
+    private func refreshPreviewImagesOnly() {
+        stackedPreviews = selectedAssets.map { asset in
+            let rotated = ImageEngine.rotate(asset.bitmap.cgImage, quarterTurnsClockwise: rotationTurns)
+            let image = NSImage(cgImage: rotated, size: NSSize(width: rotated.width, height: rotated.height))
+            return StackedPreview(
+                id: asset.id,
+                image: image,
+                size: PixelSize(width: rotated.width, height: rotated.height)
+            )
+        }
+        if let focused = focusedAsset {
+            let rotated = ImageEngine.rotate(focused.bitmap.cgImage, quarterTurnsClockwise: rotationTurns)
+            previewImage = NSImage(cgImage: rotated, size: NSSize(width: rotated.width, height: rotated.height))
+        } else {
+            previewImage = nil
+        }
+    }
+
+    private func syncCropSpace(resetCrop: Bool) {
+        refreshPreviewImagesOnly()
+        if resetCrop {
+            if let id = selectedPresetID {
+                applyPreset(id: id)
+            } else {
+                cropRect = CropGeometry.largestCenteredCrop(
+                    image: cropCanvasSize,
+                    aspect: cropRect.width / max(cropRect.height, 1)
+                )
+            }
+        } else {
+            cropRect = CropGeometry.clamped(cropRect, to: cropCanvasSize)
+        }
+        refreshResizeTargetFromWorkingImage()
+    }
+
+    private func exportBatch(toCustomFolder: URL?, policy: DuplicatePolicy, customStem: String?) {
+        let targets = selectedAssets
+        guard !targets.isEmpty else { return }
+        isExporting = true
+        var exported: [URL] = []
+        var totalBytes: Int64 = 0
+        defer {
+            isExporting = false
+            exportProgressText = nil
+        }
+
+        do {
+            for (index, asset) in targets.enumerated() {
+                exportProgressText = "正在导出 \(index + 1) / \(targets.count)"
+                let folder = toCustomFolder ?? asset.url.deletingLastPathComponent()
+                let plan = plan(for: asset)
+                let ext = outputFormat.resolvedExtension(originalExtension: asset.originalExtension)
+                let proposed: String
+                if let customStem, !customStem.isEmpty {
+                    let stem = targets.count == 1 ? customStem : "\(customStem)_\(FilenameRules.stem(from: asset.displayName))"
+                    proposed = stem.hasSuffix(".\(ext)") ? stem : "\(stem).\(ext)"
+                } else {
+                    proposed = plan.automaticFilename(originalFilename: asset.displayName, fileExtension: ext)
+                }
+                let url = try writeExport(asset: asset, plan: plan, folder: folder, filename: proposed, policy: policy)
+                exported.append(url)
+                totalBytes += (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { Int64($0) } ?? 0
+            }
+            toast = ExportToast(
+                title: toCustomFolder == nil ? "已导出 \(exported.count) 张至原图目录" : "已导出 \(exported.count) 张图片",
+                filename: exported.last?.lastPathComponent ?? automaticFilename,
+                sizeLabel: FileSizeFormat.label(bytes: totalBytes),
+                fileURL: exported.last ?? targets[0].url
+            )
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func exportSingle(asset: AssetItem?, folder: URL?, filename: String, policy: DuplicatePolicy) {
+        guard let asset, let folder else { return }
         isExporting = true
         defer { isExporting = false }
         do {
-            let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
-            let resolved = FilenameRules.resolvedFilename(proposed: filename, existing: existing, policy: policy)
-            let destination = folder.appendingPathComponent(resolved)
-            let processed = try ImageEngine.process(
-                source: bitmap.cgImage,
-                plan: currentPlan,
-                algorithm: algorithm
-            )
-            if policy == .overwrite, FileManager.default.fileExists(atPath: destination.path) {
-                try FileManager.default.removeItem(at: destination)
-            }
-            try ImageEngine.write(
-                image: processed,
-                to: destination,
-                format: outputFormat,
-                quality: jpegQuality,
-                originalExtension: bitmap.originalExtension
+            let destination = try writeExport(
+                asset: asset,
+                plan: plan(for: asset),
+                folder: folder,
+                filename: filename,
+                policy: policy
             )
             let size = (try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { Int64($0) } ?? 0
             toast = ExportToast(
-                title: folder.path == bitmap.url.deletingLastPathComponent().path ? "已导出至原图目录" : "已导出图片",
-                filename: resolved,
+                title: folder.path == asset.url.deletingLastPathComponent().path ? "已导出至原图目录" : "已导出图片",
+                filename: destination.lastPathComponent,
                 sizeLabel: FileSizeFormat.label(bytes: size),
                 fileURL: destination
             )
@@ -449,6 +722,34 @@ final class AppModel: ObservableObject {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func writeExport(
+        asset: AssetItem,
+        plan: ExportPlan,
+        folder: URL,
+        filename: String,
+        policy: DuplicatePolicy
+    ) throws -> URL {
+        let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+        let resolved = FilenameRules.resolvedFilename(proposed: filename, existing: existing, policy: policy)
+        let destination = folder.appendingPathComponent(resolved)
+        let processed = try ImageEngine.process(
+            source: asset.bitmap.cgImage,
+            plan: plan,
+            algorithm: algorithm
+        )
+        if policy == .overwrite, FileManager.default.fileExists(atPath: destination.path) {
+            try FileManager.default.removeItem(at: destination)
+        }
+        try ImageEngine.write(
+            image: processed,
+            to: destination,
+            format: outputFormat,
+            quality: jpegQuality,
+            originalExtension: asset.originalExtension
+        )
+        return destination
     }
 }
 

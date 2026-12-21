@@ -25,13 +25,13 @@ struct ResizeImageApp: App {
                     model.exportToOriginalFolder()
                 }
                 .keyboardShortcut("e", modifiers: .command)
-                .disabled(!model.hasImage)
+                .disabled(!model.hasImage || model.selectedCount == 0)
 
                 Button("自定义导出位置与文件名…") {
                     model.prepareCustomExport()
                 }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
-                .disabled(!model.hasImage)
+                .disabled(!model.hasImage || model.selectedCount == 0)
             }
             CommandMenu("编辑模式") {
                 Button("裁剪") { model.mode = .crop }
@@ -42,6 +42,8 @@ struct ResizeImageApp: App {
                     .keyboardShortcut("l", modifiers: [])
                 Button("重置") { model.resetCurrentMode() }
                     .keyboardShortcut("r", modifiers: [])
+                Button("展开或收起素材栏") { model.toggleSidebar() }
+                    .keyboardShortcut("s", modifiers: [.command, .option])
             }
         }
     }

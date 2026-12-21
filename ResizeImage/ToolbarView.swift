@@ -8,8 +8,24 @@ struct ToolbarView: View {
         HStack(spacing: 12) {
             HStack(spacing: 10) {
                 Color.clear.frame(width: 62, height: 1)
+                Button(action: model.toggleSidebar) {
+                    Image(systemName: "sidebar.left")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(model.sidebarExpanded ? Theme.systemBlue : Theme.textSecondary)
+                        .frame(width: 28, height: 28)
+                        .background(model.sidebarExpanded ? Theme.blueTint : Theme.cardSurface)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .stroke(Theme.hairline, lineWidth: 1)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .help("展开或收起素材栏  ⌘⌥S")
+                .keyboardShortcut("s", modifiers: [.command, .option])
+
                 Button(action: model.openPanel) {
-                    Label("打开图片", systemImage: "folder")
+                    Label("添加图片", systemImage: "folder")
                         .font(.studio(12, weight: .medium))
                         .foregroundStyle(Theme.textPrimary)
                         .padding(.horizontal, 10)
@@ -24,7 +40,7 @@ struct ToolbarView: View {
                 .buttonStyle(.plain)
                 .keyboardShortcut("o", modifiers: .command)
 
-                if model.hasImage {
+                if !model.assets.isEmpty {
                     Text(model.fileInfoBadge)
                         .font(.mono(11, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
@@ -37,7 +53,7 @@ struct ToolbarView: View {
 
             Spacer()
 
-            if model.hasImage {
+            if !model.assets.isEmpty {
                 modeSwitcher
             }
 

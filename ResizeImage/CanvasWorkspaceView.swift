@@ -10,8 +10,14 @@ struct CanvasWorkspaceView: View {
             Theme.canvasMat
             imageStage
             VStack {
-                if model.queue.count > 1 {
-                    queueStrip
+                if model.isBatch {
+                    Text("居中叠放预览 · \(model.selectedCount) 张已选 · 60% 透明度")
+                        .font(.studio(11, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.black.opacity(0.35))
+                        .clipShape(Capsule())
                         .padding(.top, 12)
                 }
                 Spacer()
@@ -25,14 +31,14 @@ struct CanvasWorkspaceView: View {
     @ViewBuilder
     private var imageStage: some View {
         GeometryReader { proxy in
-            if let image = model.previewImage {
+            if model.previewImage != nil || !model.stackedPreviews.isEmpty {
                 if model.zoomFit {
-                    fittedCanvas(image: image, in: proxy.size)
+                    fittedCanvas(in: proxy.size)
                 } else {
                     ScrollView([.horizontal, .vertical]) {
-                        canvasContent(image: image, displaySize: CGSize(
-                            width: model.workingPixelSize.width,
-                            height: model.workingPixelSize.height
+                        canvasContent(displaySize: CGSize(
+                            width: model.cropCanvasSize.width,
+                            height: model.cropCanvasSize.height
                         ))
                         .padding(40)
                     }
@@ -41,28 +47,45 @@ struct CanvasWorkspaceView: View {
         }
     }
 
-    private func fittedCanvas(image: NSImage, in size: CGSize) -> some View {
+    private func fittedCanvas(in size: CGSize) -> some View {
         let inset: CGFloat = 36
         let available = CGSize(width: max(1, size.width - inset * 2), height: max(1, size.height - inset * 2 - 36))
-        let imageSize = CGSize(width: model.workingPixelSize.width, height: model.workingPixelSize.height)
+        let imageSize = CGSize(width: model.cropCanvasSize.width, height: model.cropCanvasSize.height)
         let scale = min(available.width / imageSize.width, available.height / imageSize.height)
         let display = CGSize(width: imageSize.width * scale, height: imageSize.height * scale)
-        return canvasContent(image: image, displaySize: display)
+        return canvasContent(displaySize: display)
             .frame(width: size.width, height: size.height)
     }
 
-    private func canvasContent(image: NSImage, displaySize: CGSize) -> some View {
+    private func canvasContent(displaySize: CGSize) -> some View {
         ZStack {
-            Image(nsImage: image)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: displaySize.width, height: displaySize.height)
+            if model.isBatch {
+                stackedImages(displaySize: displaySize)
+            } else if let image = model.previewImage {
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: displaySize.width, height: displaySize.height)
+            }
             if model.mode == .crop {
                 CropOverlayView(displaySize: displaySize)
             }
         }
         .frame(width: displaySize.width, height: displaySize.height)
         .shadow(color: .black.opacity(0.28), radius: 18, y: 8)
+    }
+
+    private func stackedImages(displaySize: CGSize) -> some View {
+        ZStack {
+            ForEach(model.stackedPreviews) { item in
+                StackedPreviewLayer(
+                    item: item,
+                    canvas: model.cropCanvasSize,
+                    displaySize: displaySize
+                )
+            }
+        }
+        .frame(width: displaySize.width, height: displaySize.height)
     }
 
     private var bottomPill: some View {
@@ -96,26 +119,29 @@ struct CanvasWorkspaceView: View {
         .clipShape(Capsule())
     }
 
-    private var queueStrip: some View {
-        HStack(spacing: 8) {
-            ForEach(Array(model.queue.enumerated()), id: \.element.id) { index, item in
-                Button {
-                    model.selectQueue(index: index)
-                } label: {
-                    Text(item.displayName)
-                        .font(.studio(11, weight: .medium))
-                        .foregroundStyle(index == model.currentIndex ? Theme.systemBlue : .white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(index == model.currentIndex ? Color.white : Color.white.opacity(0.12))
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(8)
-        .background(Color.black.opacity(0.28))
-        .clipShape(Capsule())
+}
+
+struct StackedPreviewLayer: View {
+    var item: StackedPreview
+    var canvas: PixelSize
+    var displaySize: CGSize
+
+    var body: some View {
+        let placement = StackCropMath.placement(image: item.size, canvas: canvas)
+        let scaleX = displaySize.width / CGFloat(canvas.width)
+        let scaleY = displaySize.height / CGFloat(canvas.height)
+        Image(nsImage: item.image)
+            .resizable()
+            .interpolation(.high)
+            .frame(
+                width: CGFloat(placement.displayWidth) * scaleX,
+                height: CGFloat(placement.displayHeight) * scaleY
+            )
+            .opacity(StackCropMath.stackedOpacity)
+            .position(
+                x: (CGFloat(placement.originX) + CGFloat(placement.displayWidth) / 2) * scaleX,
+                y: (CGFloat(placement.originY) + CGFloat(placement.displayHeight) / 2) * scaleY
+            )
     }
 }
 
@@ -126,8 +152,8 @@ struct CropOverlayView: View {
     @State private var dragStart: CropRect?
 
     var body: some View {
-        let scaleX = displaySize.width / CGFloat(model.workingPixelSize.width)
-        let scaleY = displaySize.height / CGFloat(model.workingPixelSize.height)
+        let scaleX = displaySize.width / CGFloat(model.cropCanvasSize.width)
+        let scaleY = displaySize.height / CGFloat(model.cropCanvasSize.height)
         let rect = CGRect(
             x: model.cropRect.x * scaleX,
             y: model.cropRect.y * scaleY,
@@ -209,7 +235,7 @@ struct CropOverlayView: View {
                     handle: handle,
                     dx: dx,
                     dy: dy,
-                    image: model.workingPixelSize,
+                    image: model.cropCanvasSize,
                     lockedAspect: model.lockedAspect
                 )
                 model.updateCropRect(next)
